@@ -1,0 +1,10 @@
+{
+  "name": "ternary-eutectic-3d-phase-diagram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive 3D ternary simple-eutectic phase diagram with isothermal sections and cooling trajectories.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tests/model.test.cjs"
+  }
+}

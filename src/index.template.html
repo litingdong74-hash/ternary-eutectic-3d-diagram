@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="可交互的三元简单共晶立体相图：等温截面切割、底面投影、任意组成点的冷却轨迹与杠杆定律读数。">
+  <title>三元共晶 · 立体相图实验台</title>
+  <style>/*__STYLES__*/</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 44 44" aria-hidden="true">
+          <path d="M22 5.5 39 36H5Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M22 16.5 30.8 32H13.2Z" fill="rgba(241,184,91,.14)" stroke="none"/>
+          <path d="M22 16.5V32M13.2 32l8.8-9.5M30.8 32l-8.8-9.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/>
+          <circle cx="22" cy="5.5" r="2.2" fill="#f3b85b"/>
+          <circle cx="39" cy="36" r="2.2" fill="#61dbea"/>
+          <circle cx="5" cy="36" r="2.2" fill="#f08a6a"/>
+          <circle cx="22" cy="16.5" r="1.6" fill="#f6efe2"/>
+        </svg>
+        <div class="brand-copy">
+          <div class="brand-kicker">TERNARY EUTECTIC · INTERACTIVE PLATE</div>
+          <h1>三元共晶 <span>立体相图实验台</span></h1>
+        </div>
+      </div>
+      <div class="topbar-side">
+        <span class="model-badge"><i></i>A–B–C 简单共晶 · 示意模型</span>
+        <button class="ghost-btn" id="openModelBtn" type="button">模型说明 <span aria-hidden="true">?</span></button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage" id="stage" aria-label="三元简单共晶三维相图">
+        <canvas id="scene" aria-label="可旋转的三元简单共晶立体相图"></canvas>
+
+        <div class="stage-head">
+          <div class="stage-kicker">3D LIQUIDUS · ISOTHERMAL CUT</div>
+          <div class="stage-title">立体相图</div>
+          <div class="stage-hint">拖动旋转 · 滚轮缩放 · 点击底面选点</div>
+        </div>
+
+        <div class="stage-tools" role="group" aria-label="视角与面板">
+          <button class="stage-tool" id="resetViewBtn" type="button" title="重置视角">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7.2A6.4 6.4 0 1 1 3.8 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4.4 3.8v3.7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>重置</span>
+          </button>
+
+          <button class="stage-tool is-on" id="toggleInsetBtn" type="button" aria-pressed="true" title="显示或隐藏等温截面投影">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 13.5 7.5 9l2.5 2.5L13 7l2.5 6.5Z" fill="currentColor" opacity=".55"/></svg>
+            <span>截面</span>
+          </button>
+        </div>
+
+        <aside class="inset-panel" id="insetPanel" aria-label="当前温度的等温截面投影">
+          <div class="inset-head">
+            <div>
+              <div class="paper-kicker">SECTION PLATE / 01</div>
+              <div class="inset-title">等温截面投影</div>
+            </div>
+            <div class="temp-stamp" aria-hidden="true"><span id="insetTemp">760</span><small>°C</small></div>
+          </div>
+          <div class="inset-rule"></div>
+          <canvas id="sectionCanvas" class="section-canvas" aria-label="当前温度下的等温截面相图，可点击选择组成"></canvas>
+          <div class="inset-legend" id="insetLegend"></div>
+          <div class="inset-hint" id="insetHint"><span class="mini-crosshair" aria-hidden="true"></span><span id="insetHintText">点击或拖动三角形，选定总组成 C₀</span></div>
+        </aside>
+
+        <div class="marker-legend" aria-label="三维物质点图例">
+          <span><i class="marker-dot liquid"></i>液相点 L</span>
+          <span><i class="marker-diamond solid"></i>固相点 S</span>
+          <span><i class="marker-ring total"></i>总组成 C₀</span>
+        </div>
+      </section>
+
+      <aside class="sidebar" id="sidebar" aria-label="相图控制面板">
+        <section class="card temp-card">
+          <div class="card-head">
+            <div class="card-heading"><span class="step">01</span><span class="card-kicker">TEMPERATURE</span></div>
+            <span class="micro-chip" id="tempClassChip">高于 T<sub>E</sub></span>
+          </div>
+          <div class="temp-readout-row">
+            <div class="temp-readout"><span id="tempValue">760</span><span class="temp-unit">°C</span></div>
+            <div class="temp-note">拖动切割<br><span>观察等温面</span></div>
+          </div>
+          <div class="range-wrap">
+            <input type="range" id="tempSlider" class="range thermal-range" min="25" max="1250" step="1" value="760" aria-label="等温截面温度（摄氏度）">
+          </div>
+          <div class="range-ticks" aria-hidden="true"><span>25</span><span>600 <i>E</i></span><span>900</span><span>1250</span></div>
+          <div class="preset-row" id="tempPresets" role="group" aria-label="温度快捷选择">
+            <button type="button" data-temp="1250">全液</button>
+            <button type="button" data-temp="850">850 <i>e<sub>AC</sub></i></button>
+            <button type="button" data-temp="780">780 <i>e<sub>BC</sub></i></button>
+            <button type="button" data-temp="700">700 <i>e<sub>AB</sub></i></button>
+            <button type="button" data-temp="600">600 <i>E</i></button>
+            <button type="button" data-temp="25">25 室温</button>
+          </div>
+          <div class="hint-line"><span class="live-dot"></span>等温面切割液相面，并投影到组成三角形</div>
+        </section>
+
+        <section class="card comp-card">
+          <div class="card-head">
+            <div class="card-heading"><span class="step">02</span><span class="card-kicker">COMPOSITION</span></div>
+            <span class="micro-chip">C₀ 总组成</span>
+          </div>
+          <div class="comp-rows">
+            <div class="comp-row">
+              <label class="comp-name" for="compA"><i class="comp-dot" style="--c:#ff8b6b"></i>A</label>
+              <input type="range" id="compA" class="range comp-range" min="0" max="100" step="1" value="55" style="--c:#ff8b6b" aria-label="组分 A 的百分含量">
+              <output id="compAVal" for="compA">55.0%</output>
+            </div>
+            <div class="comp-row">
+              <label class="comp-name" for="compB"><i class="comp-dot" style="--c:#e8c15c"></i>B</label>
+              <input type="range" id="compB" class="range comp-range" min="0" max="100" step="1" value="15" style="--c:#e8c15c" aria-label="组分 B 的百分含量">
+              <output id="compBVal" for="compB">15.0%</output>
+            </div>
+            <div class="comp-row">
+              <label class="comp-name" for="compC"><i class="comp-dot" style="--c:#6fe0c6"></i>C</label>
+              <input type="range" id="compC" class="range comp-range" min="0" max="100" step="1" value="30" style="--c:#6fe0c6" aria-label="组分 C 的百分含量">
+              <output id="compCVal" for="compC">30.0%</output>
+            </div>
+          </div>
+          <div class="preset-row comp-presets" id="compPresets" role="group" aria-label="组成快捷选择">
+            <button type="button" data-comp="0.55,0.15,0.30">A 初晶区</button>
+            <button type="button" data-comp="0.20,0.50,0.30">B 初晶区</button>
+            <button type="button" data-comp="0.20,0.20,0.60">C 初晶区</button>
+            <button type="button" data-comp="0.333333,0.333333,0.333334">E 共晶点</button>
+          </div>
+          <div class="hint-line">也可在等温截面或三维底面上直接点选</div>
+        </section>
+
+        <section class="card cooling-card">
+          <div class="card-head">
+            <div class="card-heading"><span class="step">03</span><span class="card-kicker">COOLING PATH</span></div>
+            <button class="play-btn" id="playBtn" type="button" title="播放从高温液相到室温固相的冷却过程">
+              <span id="playIcon" aria-hidden="true">▶</span><span id="playLabel">冷却动画</span>
+            </button>
+          </div>
+          <div class="stage-line">
+            <span class="stage-index">当前阶段</span>
+            <h3 id="stageTitle" aria-live="polite">初晶 A 析出</h3>
+          </div>
+          <div class="phase-chips" id="phaseChips" aria-label="各相分数">
+            <span class="phase-chip" data-phase="0"><i></i><b>L</b><span>89%</span></span>
+            <span class="phase-chip" data-phase="1"><i></i><b>A(s)</b><span>11%</span></span>
+            <span class="phase-chip" data-phase="2"><i></i><b>B(s)</b><span>0%</span></span>
+            <span class="phase-chip" data-phase="3"><i></i><b>C(s)</b><span>0%</span></span>
+          </div>
+          <div class="point-rows">
+            <div class="point-row">
+              <span class="point-tag liquid">L</span>
+              <span class="point-label">液相点</span>
+              <span class="point-value" id="liquidPointText">A 26 · B 30 · C 34</span>
+            </div>
+            <div class="point-row">
+              <span class="point-tag solid">S</span>
+              <span class="point-label">固相点</span>
+              <span class="point-value" id="solidPointText">纯 A</span>
+            </div>
+          </div>
+          <div class="fraction-block">
+            <div class="fraction-labels"><span>液相 <b id="liquidPct">89%</b></span><span>固相 <b id="solidPct">11%</b></span></div>
+            <div class="fraction-bar" aria-hidden="true"><div class="fraction-liquid" id="liquidFill"></div><div class="fraction-solid"></div></div>
+          </div>
+          <div class="thresholds" id="thresholds">T<sub>liq</sub> 792°C · T<sub>bin</sub> 684°C</div>
+        </section>
+
+        <section class="card layers-card">
+          <div class="card-head">
+            <div class="card-heading"><span class="step">04</span><span class="card-kicker">VIEW LAYERS</span></div>
+          </div>
+          <div class="layer-grid" id="layerGrid" role="group" aria-label="显示图层">
+            <button type="button" class="layer-chip is-on" data-layer="surface" aria-pressed="true"><i></i>液相面</button>
+            <button type="button" class="layer-chip is-on" data-layer="plane" aria-pressed="true"><i></i>等温面</button>
+            <button type="button" class="layer-chip is-on" data-layer="projection" aria-pressed="true"><i></i>底面投影</button>
+            <button type="button" class="layer-chip is-on" data-layer="valleys" aria-pressed="true"><i></i>单变量线</button>
+            <button type="button" class="layer-chip is-on" data-layer="trails" aria-pressed="true"><i></i>冷却轨迹</button>
+            <button type="button" class="layer-chip" data-layer="cut" aria-pressed="false"><i></i>剖开曲面</button>
+          </div>
+          <div class="thermal-key">
+            <div class="thermal-key-head"><span>液相面温度</span><span>600 — 1200 °C</span></div>
+            <div class="thermal-gradient"></div>
+            <div class="thermal-key-ticks"><span>600</span><span>900</span><span>1200</span></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <dialog class="model-dialog" id="modelDialog" aria-labelledby="modelTitle">
+    <div class="paper-dialog">
+      <button type="button" class="dialog-close" id="closeModelBtn" aria-label="关闭模型说明">×</button>
+      <div class="paper-kicker">MODEL NOTE / 教学示意体系</div>
+      <h2 id="modelTitle">这个三元简单共晶相图是怎样构造的？</h2>
+      <p class="dialog-lead">图中 A、B、C 为三种纯组分，液态完全互溶，固态互不溶解；三条二元共晶谷线在三角形成分平面内汇于三元共晶点 E。曲面和温度数值是为读图教学而设定的<strong>示意模型</strong>，并非某一实测体系。</p>
+
+      <div class="dialog-grid">
+        <div>
+          <h3>模型参数</h3>
+          <table class="param-table">
+            <tbody>
+              <tr><th>纯组分熔点</th><td>A 1050 · B 950 · C 1200 °C</td></tr>
+              <tr><th>二元共晶</th><td>e<sub>AB</sub> 700 · e<sub>BC</sub> 780 · e<sub>AC</sub> 850 °C</td></tr>
+              <tr><th>三元共晶 E</th><td>600 °C，组成 A/B/C = 33.3/33.3/33.3</td></tr>
+              <tr><th>温度层级</th><td>T<sub>C</sub> &gt; T<sub>A</sub> &gt; T<sub>B</sub>；T<sub>AC</sub> &gt; T<sub>BC</sub> &gt; T<sub>AB</sub></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3>读图三条规则</h3>
+          <ul class="rule-list">
+            <li><b>等温切割</b>：水平面 T = 常数 与液相面相交，交线投影到底面，就是该温度的液相面等温线；相区随温度变化。</li>
+            <li><b>冷却路径</b>：总组成 C₀ 固定，液相点 L 沿初晶 Tie-line 远离初晶组元；进入二元谷线后沿谷线移向 E；E 点发生等温四相反应 L → A + B + C。</li>
+            <li><b>杠杆定律</b>：任一温度下 C₀ = f<sub>L</sub>·L + f<sub>S</sub>·S，f<sub>L</sub>、f<sub>S</sub> 分别为液相与固相的质量分数；固相点 S 是析出固相的平均组成。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="dialog-callout">
+        <span class="callout-mark">C₀</span>
+        <p>固相点 S 与液相点 L 的三维轨迹都随温度绘制：初晶阶段 S 停在该纯组元顶点，二元共晶阶段 S 沿对应二元边移动，三元共晶平台上 S 从二元边移到总组成 C₀，随后与 C₀ 重合、竖直冷却到室温。</p>
+      </div>
+      <p class="dialog-foot">提示：把温度拖到 600 °C 以下，截面会变为全固区；点击“冷却动画”可以观察四相不变反应在 T<sub>E</sub> 的等温保持。</p>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#07111d;color:#edf3f8;font-family:'Microsoft YaHei',sans-serif;padding:24px;text-align:center;">
+      此交互相图需要启用 JavaScript 才能运行。
+    </div>
+  </noscript>
+  <script>/*__MODEL__*/</script>
+  <script>/*__APP__*/</script>
+</body>
+</html>
